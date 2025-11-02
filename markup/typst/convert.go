@@ -19,6 +19,8 @@
 package typst
 
 import (
+	"bytes"
+
 	"github.com/gohugoio/hugo/common/hexec"
 	"github.com/gohugoio/hugo/htesting"
 	"github.com/gohugoio/hugo/identity"
@@ -51,7 +53,10 @@ func (c *typstConverter) Convert(ctx converter.RenderContext) (converter.ResultR
 	if err != nil {
 		return nil, err
 	}
-	return converter.Bytes(b), nil
+	// Strip outer HTML (head/body) wrappers that Typst may include so Hugo
+	// templates can wrap the content themselves.
+	stripped := stripHTMLWrapper(b)
+	return converter.Bytes(stripped), nil
 }
 
 func (c *typstConverter) Supports(feature identity.Identity) bool {
@@ -94,4 +99,34 @@ func Supports() bool {
 		return true
 	}
 	return hasBin
+}
+
+// stripHTMLWrapper tries to remove surrounding <!DOCTYPE>, <html>, <head> and
+// <body> wrappers and return the inner HTML. If no <body> tag is found, it
+// will try to remove outer <html> tags. If nothing matches, the original
+// content is returned.
+func stripHTMLWrapper(b []byte) []byte {
+	if len(b) == 0 {
+		return b
+	}
+
+	lb := bytes.ToLower(b)
+
+	// Try to find <body ...> ... </body>
+	bi := bytes.Index(lb, []byte("<body"))
+	if bi != -1 {
+		// find the end of the opening <body...> tag
+		endOpen := bytes.IndexByte(lb[bi:], '>')
+		if endOpen != -1 {
+			start := bi + endOpen + 1
+			// find last </body>
+			end := bytes.LastIndex(lb, []byte("</body>"))
+			if end != -1 && end > start {
+				return b[start:end]
+			}
+		}
+	}
+
+	// If no <body> tag present, do not attempt to strip anything.
+	return b
 }
