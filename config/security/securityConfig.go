@@ -41,6 +41,7 @@ var DefaultConfig = Config{
 			"^npx$",                      // used by all Node tools (Babel, PostCSS).
 			"^postcss$",
 			"^tailwindcss$",
+			"^typst$", // FIXME: assuming this will want to instead by whitelisted by per-project config, as per pandoc
 		),
 		// These have been tested to work with Hugo's external programs
 		// on Windows, Linux and MacOS.
