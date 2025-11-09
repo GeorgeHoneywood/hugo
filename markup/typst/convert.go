@@ -20,11 +20,11 @@ package typst
 
 import (
 	"bytes"
+	"path/filepath"
 
 	"github.com/gohugoio/hugo/common/hexec"
 	"github.com/gohugoio/hugo/htesting"
 	"github.com/gohugoio/hugo/identity"
-
 	"github.com/gohugoio/hugo/markup/converter"
 	"github.com/gohugoio/hugo/markup/internal"
 )
@@ -73,10 +73,18 @@ func (c *typstConverter) getTypstContent(src []byte, ctx converter.DocumentConte
 		return src, nil
 	}
 
-	// Use Typst's native HTML output. Read from stdin and write to stdout by using '-' as input.
-	// Typst writes to stdout when output is omitted.
-	// Use '-' for both input and output so Typst reads stdin and writes stdout.
-	args := []string{"compile", "--format", "html", "--features", "html", "-", "-"}
+	// Set --root to the directory of the .typ file for correct asset resolution.
+	typstRoot := ""
+	if ctx.Filename != "" {
+		typstRoot = filepath.Dir(ctx.Filename)
+	} else if ctx.DocumentName != "" {
+		typstRoot = filepath.Dir(ctx.DocumentName)
+	}
+	args := []string{"compile", "--format", "html", "--features", "html"}
+	if typstRoot != "" {
+		args = append(args, "--root", typstRoot)
+	}
+	args = append(args, "-", "-")
 	return internal.ExternallyRenderContent(c.cfg, ctx, src, binaryName, args)
 }
 
